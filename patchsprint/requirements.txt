@@ -1,7 +1,19 @@
-matplotlib==3.11.2
-# Range keeps this installable in the vLLM 0.32 env (mistral_common needs numpy<2.4, numba <2.5)
-numpy>=2.3,<2.4
+# Engine and demo
+torch==2.15.0
+transformers==5.24.1
+tokenizers==0.23.3
+gradio==6.32.0
+
+# Benchmark, analysis, and tests
+numpy==2.3.5
 pandas==3.0.6
 pyarrow==26.0.0
+matplotlib==3.11.2
 pytest==9.1.1
-tokenizers==0.23.3
+
+# Imported by CanItEdit problems when bench.py runs their hidden tests
+scipy==1.18.1
+scikit-learn==1.9.1
+z3-solver==5.4.1.0
+autograd==1.9.1
+flask==3.1.3

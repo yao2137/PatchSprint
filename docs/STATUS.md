@@ -1,42 +1,53 @@
 # Current Status
 
-Last updated: 2026-10-16 (America/Los_Angeles).
+Last updated: 2026-11-27 (America/Los_Angeles).
 
-## Completed
+Scope follows `DECISIONS.md` D006: the minimal course deliverable due 2026-12-06 (a recorded presentation and a report).
 
-- Confirmed the project direction: a PatchSprint backend and a lightweight VS Code editing extension.
-- Confirmed the primary goals: an AI Infra portfolio project with technical depth and quality, using implementation to learn PyTorch and CUDA.
-- Created project documentation, working agreements, module directories, and a configuration example.
-- Copied the full background prompt to `PROJECT_CONTEXT.md` while preserving the original source file.
-- Initialized a local Git repository on `main`. There are no commits or remote repositories.
-- Checked the initial 28 scaffold files, Markdown fences, local links, context-copy consistency, and representative ignore rules.
-- Converted repository documentation to English and established an English-only policy, with `docs/PROJECT_CONTEXT.md` as the sole language exception.
+## Implemented and Verified
 
-## Not Yet Implemented or Validated
+| Item | Evidence |
+| --- | --- |
+| Greedy speculative decoding loop (`patchsprint/engine.py`) | 75 tests on a random-weight Qwen2 model: full, partial, and zero acceptance, random drafts, stop tokens, length limits, cache-length invariant. Six injected bugs were each caught. |
+| Shared proposers (`patchsprint/proposers.py`) | Moved out of the replay script without changing behavior: the replay outputs are byte-identical before and after. |
+| Standard decoding baseline | Token-identical to `transformers` `generate` with `repetition_penalty=1.0`, at the same speed, on the four problems checked (0.5B, float32). The full comparison is part of E004. |
+| Benchmark harness (`patchsprint/bench.py`) | E002: 104 of 105 reference solutions pass their hidden tests and 104 of 105 original files fail them. |
+| Gradio demo (`patchsprint/app.py`) | Driven end to end in Chrome with the 0.5B and 1.5B models, light and dark themes, no console errors. Screenshots in `patchsprint/results/demo/`. |
+| Trace-replay study from the proposal | E001, `patchsprint/results/upper_bound/`. |
 
-- Ordinary autoregressive decoding, KV state tracing, and speculative verification.
-- A source-aware proposer, source alignment, and adaptive proposal length.
-- CUDA/Triton kernels, GPU profiling, and performance conclusions.
-- vLLM integration, the API, and the VS Code extension.
-- Formal datasets, tests, baselines, model downloads, and inference runs.
-- Python/Node dependencies and executable runtime commands.
+## Findings So Far
+
+- `generate` with `do_sample=False` is not plain greedy for Qwen2.5-Coder: the default generation config applies a repetition penalty (D007).
+- On MPS, float32 logits match a CPU float64 reference to within 1e-4 on every code path tested. float16 is off by about 0.02 and bfloat16 by up to 0.19, enough to flip near-ties (E003).
+- On the M1 Pro, a verification pass with a draft of up to 16 tokens costs about 1.6 times a one-token pass, so rejected drafts are not free (E003 pilot).
+
+## Running
+
+- E004: full CanItEdit benchmark, Qwen2.5-Coder-1.5B-Instruct, float16, nine configurations, two repeats. Started 2026-11-27 14:54.
+- E005: float32 control with `plain` and `hybrid_k16`, queued behind E004.
+
+No result from E004 or E005 is reported until the run has finished.
+
+## Not Implemented
+
+Cut by D006: vLLM integration, CUDA/Triton kernels, GPU profiling, 7B/14B/32B models, HPC runs, the concurrency study, adaptive draft length, the diff-format baseline, extra tasks beyond CanItEdit, cancellation, and the request lifecycle.
+
+Optional and not started: a thin VS Code extension.
 
 ## Resource and Environment Facts
 
-- Project directory: `/Users/huangyao/Projects/PatchSprint`.
-- NEU HPC is a potential execution environment. GPU models, counts, memory, interconnects, job limits, and profiling permissions require confirmation.
-- B200 and multi-GPU access are user estimates, not verified account entitlements.
-- The target checkpoint, model revision, Python, PyTorch, CUDA, and vLLM versions are not pinned.
-- Local Git initialization and the initial documentation checks passed. No runtime dependencies have been installed, and no model or functional tests have run.
+- Development and all measurements: Apple M1 Pro, 16 GB, macOS 27.2.1, MPS backend.
+- Python 3.12.14, torch 2.15.0, transformers 5.24.1, gradio 6.32.0; versions pinned in `patchsprint/requirements.txt`.
+- Model snapshot: `Qwen/Qwen2.5-Coder-1.5B-Instruct` at `2e1fd397ee46e1388853d2af2c993145b0f1098a`.
+- NEU HPC access remains unverified and unused.
 
 ## Next Steps
 
-1. Verify the available execution environment and candidate-model requirements.
-2. Select a small target model and implement ordinary greedy decoding with KV traces.
-3. Check editing capability on a small, manually inspectable task set.
-4. Implement fixed-candidate verification and rollback before developing the proposer.
-
-This is a proposed sequence. These implementation steps have not started.
+1. Finish E004 and E005; generate figures; add the result tables to `README.md` and `EXPERIMENTS.md`.
+2. Verify the README installation commands in a fresh environment.
+3. Export the AI prompt records required by the course (`AI_USAGE.md`).
+4. Write the report and the presentation; record the demo.
+5. Choose a license and publish the repository. Both need a user decision.
 
 ## Maintenance History
 
@@ -44,3 +55,5 @@ This is a proposed sequence. These implementation steps have not started.
 | --- | --- | --- |
 | 2026-10-16 | Created 28 scaffold files and the design baseline; initialized main | Initial local links, code fences, context-copy consistency, and representative ignore rules passed; no model or functional tests, commits, or remotes |
 | 2026-10-16 | Translated repository documentation and recorded the English-only policy | All 27 non-exempt files contain ASCII-only English text; filenames, local links, and fences checked; PROJECT_CONTEXT.md SHA-256 unchanged |
+| 2026-10-24 | Added the trace-replay study and the proposal | 7 replay tests pass; results in `patchsprint/results/upper_bound/` |
+| 2026-11-27 | Reduced the scope (D006); implemented the engine, benchmark, and demo; removed placeholder directories for cut modules | 82 tests pass; harness validated; demo verified in a browser; full benchmark still running at the time of this update |

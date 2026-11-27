@@ -12,6 +12,7 @@
 - This is a solo AI Infra portfolio project focused on code-editing inference engines and serving.
 - Prioritize technical depth, correctness, interpretable performance evidence, and useful product behavior. Learn through verifiable milestones.
 - Model scale and HPC access require verification. Do not assume that B200 GPUs, multiple GPUs, or any speedup are available.
+- For the course deliverable due 2026-12-06, `docs/DECISIONS.md` D006 takes precedence: keep the smallest version that works and can be demonstrated, and do not bring back cut modules unless the user asks.
 
 ## Language
 
@@ -29,7 +30,7 @@
 - Profile before selecting GPU optimizations. Report kernel-level and end-to-end effects separately.
 - Compare against strong baselines. Do not use a slow reference implementation as the only performance baseline or silently exclude failures.
 - Distinguish inference deployment, fine-tuning, and pretraining. Rebuild incompatible state after checkpoint changes.
-- Installation, runtime, and test commands do not exist yet. Do not fabricate executed commands, GPU results, or passing tests. Add verified commands to README when implemented.
+- Verified installation, runtime, and test commands live in `README.md`. Do not fabricate executed commands, GPU results, or passing tests. Add a command to the README only after running it.
 
 ## Documentation Maintenance
 

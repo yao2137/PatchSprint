@@ -4,7 +4,20 @@ The course requires all AI prompts, including research, explanations, coding, de
 
 ## Current State
 
-AI conversations were used for project selection and design. The complete conversation history has not been imported into this repository. `PROJECT_CONTEXT.md` is a consolidated background document, not a complete prompt archive. This file does not yet satisfy the full archival requirement.
+All AI-assisted work on this project that is known to this repository happened in Claude Code sessions, and their transcripts are stored on the development machine. `patchsprint/scripts/export_prompts.py` extracts every human-written prompt, and the user's answers to the assistant's questions, into one Markdown file:
+
+```bash
+cd patchsprint
+.venv/bin/python scripts/export_prompts.py --out <file outside the repository>
+```
+
+A test export on 2026-11-27 found 18 prompts in 3 sessions.
+
+Open points:
+
+- The prompts are written in Chinese. Under the English-only policy (`DECISIONS.md` D005) the export is not committed; it belongs in the report appendix. Whether the report shows the originals, translations, or both is a user decision.
+- The export contains personal details such as an HPC login name. Review it before publishing.
+- If any other AI tool was used (for example a chat assistant in a browser), its prompts are not in these transcripts and must be added by hand.
 
 ## Recording Process
 
@@ -18,5 +31,8 @@ AI conversations were used for project selection and design. The complete conver
 
 | Date | Tool/model | Purpose | Original record location | Adopted content and verification |
 | --- | --- | --- | --- | --- |
+| 2026-10-16 | Claude Code, claude-opus-5-5 | Topic selection, project design discussion, proposal draft, trace-replay script, review of the context document | Local transcript `64f3fd3b-6dff-4673-9762-ce8ed8e1f1fa` (12 prompts) | Project direction (D001), scaffold, `PROJECT_CONTEXT.md`, proposal, `analysis/copy_upper_bound.py`; the replay has 7 tests |
+| 2026-10-24 | Claude Code, claude-opus-5-5 | HPC environment setup, GitHub synchronization, dependency pin | Local transcript `b1a1d2db-0ba1-4c93-a891-2355ec86a702` (5 prompts) | Initial commit and remote; the HPC environment was not used for any result in this repository |
+| 2026-11-27 | Claude Code, claude-fable-5-2 | Scope reduction, engine, benchmark, demo, documentation | Local transcript `8bc76472-f169-41d2-b8a7-45d9bd8d9a34` (1 prompt and 1 set of answers so far) | D006 to D008, `engine.py`, `bench.py`, `app.py`, tests; verification listed in `STATUS.md` |
 
 Update the index after meaningful AI-assisted work. Do not reconstruct or fabricate missing historical prompts.

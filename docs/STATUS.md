@@ -50,7 +50,6 @@ Cut by D006: vLLM integration, CUDA/Triton kernels, GPU profiling, 7B/14B/32B mo
 2. The AI-prompt record covers the Claude Code sessions only. Prompts from any other AI tool must be added by hand (`AI_USAGE.md`).
 3. A code license has not been chosen.
 4. The presentation video still has to be recorded.
-5. Changes after commit `af49741` are not committed.
 
 ## Maintenance History
 

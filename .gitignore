@@ -44,3 +44,10 @@ patchsprint/data/raw/
 results/**/raw/
 *.nsys-rep
 *.ncu-rep
+
+# LaTeX and slide build products
+report/*.aux
+report/*.out
+report/report.pdf
+presentation/build/
+presentation/package-lock.json

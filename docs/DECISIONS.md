@@ -71,6 +71,22 @@ Record the date, status, evidence, and reconsideration conditions for each decis
 - Evidence: with Qwen2.5-Coder-0.5B-Instruct in float32 on MPS, three repeats of plain decoding took 9.38, 9.30, and 9.04 s on one problem, while the first speculative run on a new problem was up to 1.7 times slower than later runs (0.90 s, then 0.53 s and 0.52 s). Cold timings therefore understate the speedup; the protocol removes that bias for every method.
 - Costs and limitations: the benchmark takes twice as long. Reported latencies describe a warm server, not the first request after start-up.
 
+## D009: Numeric Precision
+
+- Date: 2026-11-27.
+- Status: accepted; default in `patchsprint/engine.py` (float16 on a GPU, float32 on CPU).
+- Decision: run and report in float16, verify equivalence with a float32 control, and do not use bfloat16.
+- Evidence: E003 (bfloat16 logits differ from a float64 reference by up to 0.19 on MPS and can collapse a 0.10 lead into a tie; float16 is off by about 0.02; float32 by less than 0.0001). E004 to E006 (float16: 103/105 identical for `hybrid_k16`; float32: 105/105; the four differing positions have float32 logit gaps of 0.001 to 0.024).
+- Costs and limitations: float16 is not exactly reproducible across decoding paths. The application reports a difference when it occurs and offers `--dtype float32`.
+- Reconsideration conditions: a device where bfloat16 logits are computed with more precision than they are stored.
+
+## D010: Report and Slide Format
+
+- Date: 2026-11-27.
+- Status: confirmed by the user.
+- Decision: the report is written in LaTeX with the course's section order, a numbered reference list, and the author line "Yao Huang"; its AI-prompt record is given in English translation. Every measured number in the report is generated from the result files by `report/make_numbers.py`. The slides are a PowerPoint deck with at most three objects per slide and a soft white-and-gray theme, built by `presentation/build_slides.js`, which fails if a slide exceeds three objects.
+- Evidence: user selections and messages in the 2026-11-27 session.
+
 ## New Decision Template
 
 ```text

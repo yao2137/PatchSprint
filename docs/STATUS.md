@@ -60,4 +60,5 @@ Cut by D006: vLLM integration, CUDA/Triton kernels, GPU profiling, 7B/14B/32B mo
 | 2026-10-24 | Added the trace-replay study and the proposal | 7 replay tests pass; results in `patchsprint/results/upper_bound/` |
 | 2026-11-27 | Reduced the scope (D006); implemented the engine, benchmark, and application; removed placeholder directories for cut modules | 82 tests pass; harness validated; application verified in a browser |
 | 2026-11-27 | Ran E004 to E006; wrote the report and built the slides | Results as above; report and slides built from the result files |
+| 2026-11-29 | Added a button that loads the edited file as the next original, for multi-round editing | Browser test of the flow and its three guards passes; 82 tests pass |
 | 2026-11-29 | Revised the report after an independent review; reworked the application layout (controls and instruction above the file, input problems shown in the result panel); retook the screenshots; rebuilt the slides | 82 tests pass; application driven in Chrome; report builds within the page limit; slides validated and rendered |

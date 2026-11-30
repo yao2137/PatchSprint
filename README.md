@@ -51,6 +51,8 @@ The first start downloads Qwen2.5-Coder-1.5B-Instruct (about 3.1 GB). Pick an ex
 - the time of PatchSprint and of standard decoding, and whether both outputs are identical,
 - the edited file with every token marked as copied from the original or written by the model.
 
+The file editor accepts any Python file, typed or pasted. **Continue with the edited file** loads the result as the new original and clears the instruction, so several edits can be applied in a row. It refuses if the last output was incomplete or if the original was changed by hand after the edit was generated.
+
 Options: `--model <hub id>`, `--dtype float16|float32`, `--device cuda|mps|cpu`, `--port <n>`.
 
 ### From Python

@@ -21,9 +21,9 @@ import torch
 from engine import DEFAULT_MODEL, FENCE, EditResult, Editor
 
 METHODS = {
-    "Pointer + n-gram (default)": "hybrid",
-    "Pointer only": "pointer",
-    "N-gram only": "ngram",
+    "Hybrid": "hybrid",   # pointer with n-gram fallback; the default
+    "Pointer": "pointer",
+    "N-gram": "ngram",
 }
 
 WEATHER = '''import json
@@ -83,22 +83,24 @@ INVENTORY = '''class Inventory:
 '''
 
 EXAMPLES = {
-    "Weather client: add a timeout": (
+    "Weather client: timeout": (
         WEATHER,
         "Add a `timeout` parameter with a default of 10 seconds to `__init__`, store it on the instance, "
         "and pass it to every `urlopen` call.",
     ),
-    "Inventory: validate removals": (
+    "Inventory: validation": (
         INVENTORY,
         "In `remove`, raise a ValueError if the item is not in stock or if the quantity is larger than "
         "the current stock.",
     ),
 }
 CANITEDIT = Path(__file__).parent / "data/raw/canitedit/test-00000-of-00001.parquet"
-CANITEDIT_PICKS = ("10_csv_parser", "1_cipher", "4_tensor_operations", "20_bm25", "37_sudoku_solver")
+# Chosen from the benchmark results (E004): three edits that pass the hidden tests with a large speedup,
+# and one hard case (34_oop_refactor) that is mostly new code, so little can be copied.
+CANITEDIT_PICKS = ("96_distribution_clustering", "16_interpreter", "106_conways_game", "34_oop_refactor")
 
 CSS = """
-.ps-mono { font-family: var(--font-mono); font-size: 13px; line-height: 1.5; white-space: pre;
+.ps-mono { font-family: var(--font-mono); font-size: 12px; line-height: 1.5; white-space: pre;
            overflow-x: auto; padding: 12px; border: 1px solid var(--border-color-primary);
            border-radius: 8px; background: var(--background-fill-secondary); color: var(--body-text-color); }
 .ps-mono > div { min-width: max-content; }
@@ -109,14 +111,15 @@ CSS = """
 .ps-written { background: rgba(240, 160, 30, 0.40); border-radius: 2px; }
 .ps-legend { margin-bottom: 8px; font-size: 13px; color: var(--body-text-color); }
 .ps-legend span { padding: 1px 6px; margin-right: 10px; }
-.ps-cards { display: flex; gap: 12px; flex-wrap: wrap; }
-.ps-card { flex: 1 1 200px; padding: 14px 16px; border: 1px solid var(--border-color-primary);
+.ps-cards { display: flex; gap: 10px; flex-wrap: wrap; }
+.ps-card { flex: 1 1 150px; padding: 10px 14px; border: 1px solid var(--border-color-primary);
            border-radius: 8px; background: var(--background-fill-secondary); color: var(--body-text-color); }
 .ps-card .ps-title { font-size: 13px; color: var(--body-text-color-subdued); }
-.ps-card .ps-big { font-size: 30px; font-weight: 600; margin: 2px 0; }
+.ps-card .ps-big { font-size: 26px; font-weight: 600; margin: 0; }
 .ps-card .ps-sub { font-size: 13px; }
 .ps-card.ps-win { border-color: rgba(46, 160, 67, 0.8); }
 .ps-warn { color: #d1242f; font-weight: 600; }
+.ps-run { align-self: flex-end; }
 """
 
 
@@ -138,7 +141,8 @@ def load_examples() -> dict[str, tuple[str, str]]:
 
 
 def diff_html(before: str, after: str) -> str:
-    lines = list(difflib.unified_diff(before.splitlines(), after.splitlines(), "original", "edited", lineterm=""))
+    # Two lines of context keep the first change near the top; the file-name header adds nothing in a one-file tool.
+    lines = list(difflib.unified_diff(before.splitlines(), after.splitlines(), lineterm="", n=2))[2:]
     if not lines:
         return '<div class="ps-mono">No changes.</div>'
     rows = []
@@ -146,9 +150,9 @@ def diff_html(before: str, after: str) -> str:
         kind = "ctx"
         if line.startswith("@@"):
             kind = "hunk"
-        elif line.startswith("+") and not line.startswith("+++"):
+        elif line.startswith("+"):
             kind = "add"
-        elif line.startswith("-") and not line.startswith("---"):
+        elif line.startswith("-"):
             kind = "del"
         rows.append(f'<div class="ps-{kind}">{html.escape(line) or "&nbsp;"}</div>')
     return f'<div class="ps-mono">{"".join(rows)}</div>'
@@ -182,13 +186,12 @@ def card(title: str, result: EditResult | None, running: bool, win: bool = False
         state = "running&hellip;" if running else f"{result.tokens_per_second:.0f} tokens/s"
         body = (
             f'<div class="ps-big">{result.seconds:.1f} s</div>'
-            f'<div class="ps-sub">{len(result.tokens)} tokens &middot; {result.forward_passes} forward passes '
-            f"&middot; {state}</div>"
+            f'<div class="ps-sub">{len(result.tokens)} tokens in {result.forward_passes} passes<br>{state}</div>'
         )
     return f'<div class="ps-card{" ps-win" if win else ""}"><div class="ps-title">{title}</div>{body}</div>'
 
 
-def stats_html(fast: EditResult | None, slow: EditResult | None, phase: str) -> str:
+def stats_html(fast: EditResult | None, slow: EditResult | None, phase: str, problem: str = "") -> str:
     cards = [
         card("PatchSprint", fast, running=phase == "fast", win=phase == "done"),
         card("Standard decoding", slow, running=phase == "slow"),
@@ -204,9 +207,9 @@ def stats_html(fast: EditResult | None, slow: EditResult | None, phase: str) -> 
         cards.append(
             f'<div class="ps-card ps-win"><div class="ps-title">Result</div>'
             f'<div class="ps-big">{slow.seconds / fast.seconds:.1f}&times; faster</div>'
-            f'<div class="ps-sub">{note} &middot; {copied:.0%} of tokens copied</div></div>'
+            f'<div class="ps-sub">{note}<br>{copied:.0%} of tokens copied</div></div>'
         )
-    warn = ""
+    warn = f'<div class="ps-warn">Not started: {html.escape(problem)}</div>' if problem else ""
     if phase != "fast" and fast and not fast.complete:
         warn = '<div class="ps-warn">The output hit the length limit and is incomplete. Do not apply it.</div>'
     return f'<div class="ps-cards">{"".join(cards)}</div>{warn}'
@@ -228,19 +231,29 @@ def throttled(stream, interval: float = 0.15):
 # ---------------------------------------------------------------------------
 
 
+def check_input(editor: Editor, code: str, instruction: str) -> str:
+    """Reason why a request cannot run, or an empty string if it can."""
+    if not code.strip() or not instruction.strip():
+        return "Provide both a Python file and an instruction."
+    if FENCE in code:
+        return "Files that contain a triple backtick are not supported: the code fence marks the end of the edited file."
+    needed = len(editor.prompt_ids(code, instruction)) + editor.default_max_new_tokens(code)
+    limit = editor.model.config.max_position_embeddings
+    if needed > limit:
+        return f"The file is too long for this model: {needed} tokens needed, {limit} available."
+    return ""
+
+
 def build(editor: Editor) -> gr.Blocks:
     examples = load_examples()
     first_code, first_instruction = next(iter(examples.values()))
 
     def run(code: str, instruction: str, method_label: str, k: int, compare: bool):
-        if not code.strip() or not instruction.strip():
-            raise gr.Error("Provide both a Python file and an instruction.")
-        if FENCE in code:
-            raise gr.Error("Files that contain ``` are not supported: the fence marks the end of the edited file.")
-        needed = len(editor.prompt_ids(code, instruction)) + editor.default_max_new_tokens(code)
-        limit = editor.model.config.max_position_embeddings
-        if needed > limit:
-            raise gr.Error(f"The file is too long for this model: {needed} tokens needed, {limit} available.")
+        problem = check_input(editor, code, instruction)
+        if problem:  # nothing is sent to the model; the reason stays visible in the result panel
+            gr.Warning(problem)
+            yield gr.skip(), gr.skip(), gr.skip(), stats_html(None, None, "idle", problem)
+            return
         method = METHODS[method_label]
 
         fast = None
@@ -268,14 +281,15 @@ def build(editor: Editor) -> gr.Blocks:
         )
         with gr.Row():
             with gr.Column():
-                example = gr.Dropdown(list(examples), value=next(iter(examples)), label="Example")
-                code = gr.Code(first_code, language="python", label="Original file", lines=18, max_lines=28)
-                instruction = gr.Textbox(first_instruction, label="Instruction", lines=2)
                 with gr.Row():
-                    method = gr.Dropdown(list(METHODS), value=next(iter(METHODS)), label="Draft source")
-                    k = gr.Slider(1, 32, value=16, step=1, label="Draft length (tokens per forward pass)")
+                    example = gr.Dropdown(list(examples), value=next(iter(examples)), label="Example", scale=5, min_width=200)
+                    method = gr.Dropdown(list(METHODS), value=next(iter(METHODS)), label="Draft source", scale=3, min_width=140)
+                    k = gr.Slider(1, 32, value=16, step=1, label="Draft length", scale=4, min_width=170)
+                with gr.Row(equal_height=False):
+                    instruction = gr.Textbox(first_instruction, label="Instruction", lines=2, scale=5)
+                    button = gr.Button("Edit file", variant="primary", scale=1, min_width=110, elem_classes="ps-run")
+                code = gr.Code(first_code, language="python", label="Original file", lines=12, max_lines=14)
                 compare = gr.Checkbox(True, label="Also run standard decoding for comparison")
-                button = gr.Button("Edit file", variant="primary")
             with gr.Column():
                 stats = gr.HTML(stats_html(None, None, "idle"))
                 with gr.Tab("Diff"):

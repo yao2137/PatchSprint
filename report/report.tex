@@ -1,0 +1,81 @@
+% PatchSprint final project report.
+% Build: bash build.sh  (runs make_numbers.py, then pdflatex twice)
+% Every measured number comes from numbers.tex, which make_numbers.py writes
+% from the benchmark result files. Do not type results by hand.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{microtype}
+\usepackage{graphicx,booktabs,tabularx,array}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm,algpseudocode}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={PatchSprint: Edit-Aware Speculative Decoding for Fast LLM Code Editing}, pdfauthor={Yao Huang}}
+\usepackage{url}
+% Figures are read from where the scripts write them, so the report cannot show stale copies.
+\graphicspath{{figures/}{../patchsprint/results/demo/}{../patchsprint/results/bench_1.5b_float16/}{../patchsprint/results/upper_bound/}}
+
+\titlespacing*{\section}{0pt}{9pt plus 2pt minus 2pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 2pt}{3pt}
+\titleformat*{\section}{\large\bfseries}
+\titleformat*{\subsection}{\normalsize\bfseries}
+\setlength{\parskip}{0pt plus 1pt}
+% With ragged bottoms a break before a heading costs nothing, which leaves half-empty pages.
+\flushbottom
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.85}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,
+        showstringspaces=false,breaklines=true,frame=none,aboveskip=2pt,belowskip=2pt,upquote=true}
+\algrenewcommand\algorithmicindent{1.1em}
+
+% Table rows are generated files. Plain \input is not expandable and breaks before \bottomrule.
+\makeatletter\newcommand{\rowsfrom}[1]{\@@input #1 }\makeatother
+\input{numbers}
+% Entries of the AI prompt record that belong to the last phase; extend when the record grows.
+\newcommand{\promptsLastRange}{C.21--C.27}
+\newcommand{\promptsExtra}{}
+
+\title{\vspace{-2.2em}\textbf{PatchSprint: Edit-Aware Speculative Decoding\\ for Fast LLM Code Editing}\vspace{-0.4em}}
+\author{Yao Huang}
+\date{\vspace{-1.6em}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/methods}
+\input{sections/dataset}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/prompts}
+
+% Everything after this line is excluded from the 8-page limit.
+\clearpage
+\input{sections/references}
+\clearpage
+\appendix
+\raggedbottom
+\input{sections/appendix}
+
+\end{document}

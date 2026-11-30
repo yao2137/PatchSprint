@@ -1,0 +1,9 @@
+Transformers \texttt{generate}, greedy & -- & \res{hf_greedy}{tps} & \res{hf_greedy}{speedup} & \res{hf_greedy}{median} & -- & -- & \res{hf_greedy}{exact} & \res{hf_greedy}{tests} \\
+Standard greedy (this engine) & -- & \res{plain}{tps} & \res{plain}{speedup} & \res{plain}{median} & \res{plain}{perpass} & -- & \res{plain}{exact} & \res{plain}{tests} \\
+Transformers prompt lookup & 16 & \res{hf_pld_k16}{tps} & \res{hf_pld_k16}{speedup} & \res{hf_pld_k16}{median} & -- & -- & \res{hf_pld_k16}{exact} & \res{hf_pld_k16}{tests} \\
+Hybrid (pointer + n-gram) & 4 & \res{hybrid_k4}{tps} & \res{hybrid_k4}{speedup} & \res{hybrid_k4}{median} & \res{hybrid_k4}{perpass} & \res{hybrid_k4}{accept}\% & \res{hybrid_k4}{exact} & \res{hybrid_k4}{tests} \\
+Hybrid (pointer + n-gram) & 8 & \res{hybrid_k8}{tps} & \res{hybrid_k8}{speedup} & \res{hybrid_k8}{median} & \res{hybrid_k8}{perpass} & \res{hybrid_k8}{accept}\% & \res{hybrid_k8}{exact} & \res{hybrid_k8}{tests} \\
+N-gram lookup & 16 & \res{ngram_k16}{tps} & \res{ngram_k16}{speedup} & \res{ngram_k16}{median} & \res{ngram_k16}{perpass} & \res{ngram_k16}{accept}\% & \res{ngram_k16}{exact} & \res{ngram_k16}{tests} \\
+Hybrid (pointer + n-gram) & 16 & \res{hybrid_k16}{tps} & \res{hybrid_k16}{speedup} & \res{hybrid_k16}{median} & \res{hybrid_k16}{perpass} & \res{hybrid_k16}{accept}\% & \res{hybrid_k16}{exact} & \res{hybrid_k16}{tests} \\
+Pointer & 16 & \res{pointer_k16}{tps} & \res{pointer_k16}{speedup} & \res{pointer_k16}{median} & \res{pointer_k16}{perpass} & \res{pointer_k16}{accept}\% & \res{pointer_k16}{exact} & \res{pointer_k16}{tests} \\
+Hybrid (pointer + n-gram) & 32 & \res{hybrid_k32}{tps} & \res{hybrid_k32}{speedup} & \res{hybrid_k32}{median} & \res{hybrid_k32}{perpass} & \res{hybrid_k32}{accept}\% & \res{hybrid_k32}{exact} & \res{hybrid_k32}{tests} \\

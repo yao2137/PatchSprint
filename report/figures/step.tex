@@ -1,0 +1,29 @@
+% One verification step: draft tokens, the model's choices, and what is committed.
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=2mm]},
+  tok/.style={draw, minimum height=5.5mm, minimum width=12.5mm, inner sep=1.5pt, font=\ttfamily\scriptsize},
+  ok/.style={tok, fill=black!12},
+  bad/.style={tok, densely dashed, text=black!55},
+  lab/.style={anchor=east, align=right, font=\footnotesize},
+]
+\def\dx{14.5mm}
+% committed
+\node[lab] at (-2mm, 0) {Committed};
+\node[tok] (c1) at (8mm, 0) {(self};
+\node[tok] (c2) at ($(c1)+(\dx,0)$) {,};
+% draft row
+\node[lab] at (-2mm, -9mm) {Draft from the original};
+\foreach \t/\s [count=\i] in {{ base\_url}/ok, {):}/bad, {\textbackslash n}/bad, {self}/bad, {.base}/bad} {
+  \node[\s] (d\i) at ($(c2)+(\i*\dx,-9mm)$) {\t};
+}
+% model row
+\node[lab] at (-2mm, -18mm) {Model's greedy choice};
+\node[ok] (g1) at ($(c2)+(1*\dx,-18mm)$) { base\_url};
+\node[tok, very thick] (g2) at ($(c2)+(2*\dx,-18mm)$) {,};
+\node[font=\scriptsize, anchor=west] at ($(g2.east)+(1.5mm,0)$) {differs from the draft: correction};
+% result row
+\node[lab] at (-2mm, -27mm) {Committed by this pass};
+\node[ok] (r1) at ($(c2)+(1*\dx,-27mm)$) { base\_url};
+\node[tok, very thick] (r2) at ($(c2)+(2*\dx,-27mm)$) {,};
+\node[font=\scriptsize, anchor=west] at ($(r2.east)+(1.5mm,0)$) {2 tokens for 1 forward pass; 4 draft tokens discarded};
+\end{tikzpicture}

@@ -1,0 +1,56 @@
+% Tool output (shortened) and translated assistant messages, mostly from the turn of entry C.17.
+{\footnotesize
+\noindent\textit{Excerpts from the turn of entry C.17.} Tool output is quoted with long lines, extra columns, and test-runner banners shortened; the assistant's messages are translated and condensed.
+
+\noindent\textbf{(a) Setup: checking the library interface.} Assistant: ``The interface is confirmed, and it differs from what I remembered of version 4: in 5.24.1, \texttt{crop} accepts only a negative number (the count of tokens to remove from the end), and the forward argument is called \texttt{cache} instead of \texttt{past\_key\_values}. I will write against the installed version.''
+
+\noindent\textbf{(b) Testing: are the tests able to fail?} After all tests passed at the first run, the assistant injected faults one at a time:
+\begin{lstlisting}
+== mutation: no cache rollback ==            stopping after 1 failures
+== mutation: rollback one entry too many ==  stopping after 1 failures
+== mutation: accept one unverified token ==  stopping after 1 failures
+== mutation: logits off by one ==            stopping after 1 failures
+== mutation: ignore stop inside draft ==     stopping after 1 failures
+== mutation: draft may overrun length ==     stopping after 1 failures
+== restored ==                               82 passed in 4.02s
+\end{lstlisting}
+
+\noindent\textbf{(c) Debugging: is the timing biased?} Three repeats of the same request, alternating the two methods (0.5B model):
+\begin{lstlisting}
+1_cipher                plain   tok= 431 passes= 431   9.38s
+1_cipher                plain   tok= 431 passes= 431   9.30s
+1_cipher                plain   tok= 431 passes= 431   9.04s
+7_temperature_converter hybrid  tok=  46 passes=  20   0.90s
+7_temperature_converter hybrid  tok=  46 passes=  20   0.53s
+7_temperature_converter hybrid  tok=  46 passes=  20   0.52s
+\end{lstlisting}
+Assistant: ``Standard decoding is stable over three repeats, so it is not slowed down by compilation; it is speculative decoding that is slower the first time it meets a new shape. Cold timings can therefore only understate the speedup. I will run every configuration twice and take the faster run, for all methods alike.''
+
+\noindent\textbf{(d) Debugging: the baseline disagrees with the engine.} Both library baselines departed from the engine at token 371 of one problem. The assistant measured the logits at that position:
+\begin{lstlisting}
+cpu  float64 full forward                gap = +0.1007 top1 = '[name'
+mps  float32 incremental 1 token/step    gap = +0.1007 top1 = '[name'   max|err| vs cpu64 = 0.0000
+mps  float16 incremental 1 token/step    gap = +0.0938 top1 = '[name'   max|err| vs cpu64 = 0.0169
+mps  bfloat16 incremental 1 token/step   gap = +0.0000 top1 = '[name'   max|err| vs cpu64 = 0.1870
+\end{lstlisting}
+Assistant: ``A lead of 0.10 is not a rounding-level tie. My loop picks the best token, in agreement with the CPU reference, while the library's \texttt{generate} picks the second best. The real cause is not numerical: the model's default generation configuration carries a repetition penalty, which stays active when sampling is off.'' After the penalty was switched off:
+\begin{lstlisting}
+config        tok     sec   tok/s  speedup  exact
+hf_greedy     729   16.85    43.3     0.99   1.00
+plain         729   16.74    43.6     1.00   1.00
+\end{lstlisting}
+
+\noindent\textbf{(e) Debugging: a low acceptance rate.} On the first ten problems the 1.5B model accepted only 49\% of the drafts. The assistant listed the problems:
+\begin{lstlisting}
+name                     src   out  pass   acc  draft  acc%  tok/pass  speedup
+8_vector_lib              65   281   143   138    539  0.26      1.97     1.48
+4_tensor_operations      124   125    11   114    157  0.73     11.36     3.85
+\end{lstlisting}
+Assistant: ``There is no bug. The first ten problems happen to be small files that receive large pieces of new code, so there is little to copy.''
+
+\noindent\textbf{(f) Evaluation: cross-check against the trace replay.} On the pilot runs of this turn, and on the full benchmark after it had finished (between entries C.25 and C.26):
+\begin{lstlisting}
+10 rows checked, 0 mismatches
+630 rows checked, 0 mismatches
+\end{lstlisting}
+}

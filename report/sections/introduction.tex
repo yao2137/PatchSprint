@@ -1,0 +1,45 @@
+\section{Introduction}
+\label{sec:intro}
+
+Developers now routinely ask large language models (LLMs) to change code that already exists: add a timeout to every network call, fix a boundary condition, or rename a parameter throughout a module. A common way to apply such a request is to let the model write the complete edited file, which is then compared with the original and shown to the developer as a diff~\cite{cursor2024}. This approach is simple but slow for a structural reason: a transformer language model produces one token per forward pass, so the time needed to produce the edited file grows with the length of the file and not with the size of the change. Most of that time is spent copying. In the reference solutions of the CanItEdit benchmark~\cite{cassano2023canitedit}, a median of \copyMedian\% of the output tokens already appear in the original file in runs of at least eight tokens (Section~\ref{sec:data}).
+
+The delay is paid by several groups of users, four of which Table~\ref{tab:users} describes with the situation in which each meets it.
+
+\begin{table}[t]
+\caption{User groups, the situation in which each meets the problem, and what PatchSprint changes. Speeds are the measurements of Section~\ref{sec:results} (Qwen2.5-Coder-1.5B, Apple M1 Pro).}
+\label{tab:users}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}YYY@{}}
+\toprule
+User group & Scenario & Pain point & What PatchSprint changes \\
+\midrule
+Developer with a local model &
+A contractor may not send client code to a cloud service and asks a local model to add a timeout to every network call in a module. &
+The file is rewritten at about \plainTps{} tokens per second, which is about \plainSecSixHundred{} seconds for 600 tokens. &
+The same text arrives \hybridSpeedup{} times sooner on the same hardware, and no second model has to fit in memory. \\
+\addlinespace
+Team that hosts its own assistant &
+A company or research lab serves a coding assistant for proprietary code from a few GPUs. &
+GPU time per edit determines cost and queueing delay. &
+Measured one request at a time, an edit takes \hybridSpeedup{} times less GPU time (\hybridPassReduction{} times fewer passes, each about twice as long). Concurrent serving was not measured. \\
+\addlinespace
+Builders of editor plug-ins and coding agents &
+A coding agent rewrites files in a loop of planning, editing, and testing. &
+The apply step is paid in every iteration, and it is not visible which tokens the model changed. &
+The loop has the interface of greedy generation (prompt in, tokens out) and adds a per-token record of what was copied and what was written. \\
+\addlinespace
+Students and engineers learning inference &
+A student wants to see how speculative decoding and the key/value cache work. &
+Production inference servers hide the mechanism in large code bases. &
+The engine is about 240 lines of Python, and the application shows accepted and rejected drafts on real edits. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The practical value differs by group. For a developer with a local model the benefit is direct: on the benchmark the median edit arrives about three times sooner, and long files gain the most (up to \hybridSpeedMax{} times). For a hosting team the same factor is an upper estimate of the GPU time saved per edit, because it was measured one request at a time. Tool builders gain a decoding loop whose output can be checked token by token against standard decoding, and learners a small code base in which every accepted and rejected draft is visible. In every case the edit is only as good as the underlying model.
+
+Speculative decoding~\cite{leviathan2023} removes the one-token-per-pass limit: a cheap source drafts several tokens, and the large model verifies all of them in a single pass. The original method needs a second, smaller model. For tasks whose output repeats the input, prompt lookup decoding~\cite{saxena2023pld} and LLMA~\cite{yang2023llma} copy the draft from the prompt instead, and EfficientEdit~\cite{efficientedit2025} develops the idea for code editing. Commercial products use related techniques~\cite{cursor2024,openai2024predicted}, but their implementations are not public. PatchSprint does not claim that copying from the input is new: it contributes a compact, tested implementation, an application that makes the mechanism visible, and measurements on consumer hardware in which output equivalence is checked and not assumed.
+
+In non-technical terms, PatchSprint works like a typist with an assistant. When an edited document is typed again, the typist (the model) normally writes every word, including the unchanged ones. The assistant (the proposer) holds the original and lays the next few words in front of the typist, who checks them at a glance and keeps those that are right. At the first disagreement the typist writes the word that belongs there, and the assistant finds the place in the original again. The finished page is exactly what the typist would have written alone; it is only finished sooner.
+
+This report makes four contributions: (1) a greedy speculative decoding engine on Hugging Face Transformers with key/value-cache rollback and a test suite that pins down its behavior; (2) an edit-aware proposer that tracks its position in the original file and returns to it after each change; (3) a web application with a live comparison against standard decoding, a check that both outputs are identical, and a view that shows the origin of every output token; and (4) an evaluation on all \nProblems{} CanItEdit problems that reports speed, token-level equivalence, and hidden-test pass rates separately.

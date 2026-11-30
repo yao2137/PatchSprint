@@ -1,0 +1,28 @@
+% One CanItEdit problem: original file, instruction, and an excerpt of the hidden tests.
+\begin{minipage}[t]{0.47\textwidth}
+\textbf{Original file} (\texttt{before})
+\begin{lstlisting}
+class CSVParser:
+    def __init__(self, csv: str):
+        self.csv = csv
+
+    def contents(self) -> list[list[str]]:
+        lines = self.csv.split("\n")
+        output = []
+        for line in lines:
+            output.append(line.split(","))
+        return output
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\textwidth}
+\textbf{Instruction} (descriptive)\\[1pt]
+{\itshape Add a function called \texttt{header} which returns the first row of a csv file as a list of strings, where every element in the list is a column in the row.}\\[4pt]
+\textbf{Hidden tests} (excerpt)
+\begin{lstlisting}
+p4 = CSVParser('''thing1, thing2
+a, a''')
+assert p4.contents() == [['thing1', ' thing2'],
+                         ['a', ' a']]
+assert p4.header() == ['thing1', ' thing2']
+\end{lstlisting}
+\end{minipage}

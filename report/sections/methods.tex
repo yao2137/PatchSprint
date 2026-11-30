@@ -1,0 +1,31 @@
+\section{Methods}
+\label{sec:methods}
+
+\subsection{System overview}
+
+PatchSprint has three parts (Figure~\ref{fig:pipeline}). The \emph{engine} loads a code model once and serves edit requests with a decoding loop written for this project. The \emph{proposers} supply draft tokens to that loop. The \emph{application} is a web page in which a user pastes a Python file, writes an instruction, and receives the edited file as a diff. The model is Qwen2.5-Coder-1.5B-Instruct~\cite{hui2024qwen}, an open instruction-tuned code model, executed with PyTorch~\cite{paszke2019pytorch} and Hugging Face Transformers~\cite{wolf2020transformers}; the application is built with Gradio~\cite{abid2019gradio}. No model is trained, and no hosted inference API is called: once the weights have been downloaded, all computation runs on the user's machine.
+
+\begin{figure}[t]
+\centering
+\input{figures/pipeline}
+\caption{PatchSprint pipeline. The proposer drafts tokens from the original file, and one forward pass of the model verifies the whole draft. Only tokens that equal the model's own greedy choice are committed; rejected ones are removed from the key/value (KV) cache.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Prompt, stop rule, and decoding with draft verification}
+
+The request uses the model's chat template: a system message asks for the complete updated file in one Python code block, and the user message holds the original file and the instruction. The assistant turn is started with an opened code block, so the first generated token is the first token of the edited file and drafting from the original can begin at once. Decoding stops at an end-of-turn token or at the token that completes the closing code fence. Output is limited to $2L + 256$ tokens for a file of $L$ tokens; an output that reaches the limit counts as a failed edit and is never applied.
+
+Let $x$ be the prompt and $y_{<t}$ the tokens committed so far. Standard greedy decoding computes $y_t = \arg\max_v\, p(v \mid x, y_{<t})$ with one forward pass per token. PatchSprint follows the greedy form of speculative decoding~\cite{leviathan2023}. In each step a proposer returns a draft $d_1, \dots, d_m$ of at most $k$ tokens. The model processes the last committed token and the draft in a single pass, which yields its own greedy choice $g_j$ after each prefix $y_{<t}, d_1, \dots, d_j$ ($j = 0, \dots, m$). The draft is accepted up to the first position where it differs from the model's choice, that is, for the largest $a$ with $d_i = g_{i-1}$ for all $i \le a$, and the step commits $d_1, \dots, d_a$ followed by $g_a$. The token $g_a$ is a correction if the draft was wrong and an additional free token if all of it was accepted (Figure~\ref{fig:step} in Appendix~\ref{app:results} shows an example). One pass therefore commits between $1$ and $k+1$ tokens. The pass also writes key/value (KV) cache entries for the rejected tokens $d_{a+1}, \dots, d_m$; these describe a continuation that was not chosen and are removed before the next step. Algorithm~\ref{alg:loop} in the same appendix gives the complete loop.
+
+Every committed token is, by construction, the model's greedy choice given a prefix of committed tokens. In exact arithmetic the output is therefore identical to standard greedy decoding whatever the proposer suggests: a proposer can change the speed but not the result. Section~\ref{sec:results} tests how far this holds in floating-point arithmetic.
+
+\subsection{Proposers}
+
+Three proposers supply the drafts. They see token ids only, never the reference solution. \textbf{N-gram lookup} is the stateless baseline, in the manner of prompt lookup decoding~\cite{saxena2023pld}: it takes the last $n$ committed tokens ($n$ from 5 down to 2), finds the first earlier occurrence of that sequence in the original file or in the output so far, and proposes the $k$ tokens that followed it. \textbf{Pointer} is the edit-aware proposer. It keeps a position in the original file. While the model copies, it proposes the next $k$ source tokens and advances by the number accepted. When the model departs from the source, it stops proposing and, after each step, looks up the last $n$ committed tokens ($n$ from 8 down to 3) in an index of the source; if they occur, it moves to the nearest occurrence at or after its previous position and resumes. Preferring the nearest later occurrence encodes the observation that edits move forward through a file, which resolves the ambiguity of repeated code that a stateless lookup cannot resolve. \textbf{Hybrid}, the default, is the pointer with n-gram lookup as a fallback while the pointer has no position, because new code often reuses fragments of the file or of earlier output.
+
+\subsection{Design choices and testing}
+
+Four choices shape the system. Decoding is \emph{greedy} because a deterministic rule lets the claim of unchanged output be tested token by token; sampling would need the probabilistic acceptance rule of~\cite{leviathan2023} and a statistical test. Drafts are \emph{copied, not generated}: a draft model needs additional memory and forward passes of its own, whereas copying costs a dictionary lookup, and the original file predicts most of an edit (Section~\ref{sec:data}). The draft budget $k$ is the single hyperparameter (default 16; Section~\ref{sec:results} measures 4 to 32): a larger $k$ commits more tokens per pass when the draft is right and makes the pass more expensive when it is wrong. The model writes the \emph{full file}, which is always applicable and directly comparable with standard decoding; a diff format was not evaluated. Numeric precision turned out to be a fifth choice: the experiments use 16-bit floating point (float16) with a 32-bit control, and bfloat16 was excluded because its resolution is too coarse (Section~\ref{sec:discussion}).
+
+Because the central claim is equivalence, the loop is tested independently of model quality, with 75 tests on a small random-weight model; six deliberately injected faults were each detected (Appendix~\ref{app:results}).

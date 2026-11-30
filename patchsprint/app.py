@@ -249,27 +249,45 @@ def build(editor: Editor) -> gr.Blocks:
     first_code, first_instruction = next(iter(examples.values()))
 
     def run(code: str, instruction: str, method_label: str, k: int, compare: bool):
+        keep = gr.skip()
         problem = check_input(editor, code, instruction)
         if problem:  # nothing is sent to the model; the reason stays visible in the result panel
             gr.Warning(problem)
-            yield gr.skip(), gr.skip(), gr.skip(), stats_html(None, None, "idle", problem)
+            yield keep, keep, keep, stats_html(None, None, "idle", problem), keep
             return
         method = METHODS[method_label]
 
         fast = None
         stream = editor.stream(code, instruction, method=method, k=int(k))
         for fast in throttled(stream):
-            yield editor.extract_code(fast.tokens), gr.skip(), gr.skip(), stats_html(fast, None, "fast")
+            yield editor.extract_code(fast.tokens), keep, keep, stats_html(fast, None, "fast"), keep
         phase = "slow" if compare else "done"
-        yield fast.code, diff_html(code, fast.code), provenance_html(editor, fast), stats_html(fast, None, phase)
+        # The finished edit, with the file it was made from, for "Continue with the edited file".
+        finished = {"source": code, "code": fast.code, "complete": fast.complete}
+        yield fast.code, diff_html(code, fast.code), provenance_html(editor, fast), stats_html(fast, None, phase), finished
         if not compare:
             return
 
         slow = None
         stream = editor.stream(code, instruction, method="plain")
         for slow in throttled(stream):
-            yield gr.skip(), gr.skip(), gr.skip(), stats_html(fast, slow, "slow")
-        yield gr.skip(), gr.skip(), gr.skip(), stats_html(fast, slow, "done")
+            yield keep, keep, keep, stats_html(fast, slow, "slow"), keep
+        yield keep, keep, keep, stats_html(fast, slow, "done"), keep
+
+    def continue_editing(current: str, finished: dict | None):
+        """Load the edited file as the new original, so that the next instruction builds on it."""
+        keep = gr.skip()
+        if not finished:
+            gr.Warning("Run an edit first.")
+        elif current.rstrip() == finished["code"].rstrip():
+            gr.Info("The edited file is already loaded.")
+        elif not finished["complete"]:
+            gr.Warning("The last output hit the length limit and is incomplete, so it cannot be used.")
+        elif current.rstrip() != finished["source"].rstrip():
+            gr.Warning("The original file was changed after this edit was generated. Run the edit again.")
+        else:
+            return finished["code"], ""
+        return keep, keep
 
     with gr.Blocks(title="PatchSprint") as demo:
         gr.Markdown(
@@ -289,7 +307,9 @@ def build(editor: Editor) -> gr.Blocks:
                     instruction = gr.Textbox(first_instruction, label="Instruction", lines=2, scale=5)
                     button = gr.Button("Edit file", variant="primary", scale=1, min_width=110, elem_classes="ps-run")
                 code = gr.Code(first_code, language="python", label="Original file", lines=12, max_lines=14)
-                compare = gr.Checkbox(True, label="Also run standard decoding for comparison")
+                with gr.Row(equal_height=True):
+                    compare = gr.Checkbox(True, label="Compare with standard decoding", scale=1)
+                    proceed = gr.Button("Continue with the edited file", scale=1, min_width=260)
             with gr.Column():
                 stats = gr.HTML(stats_html(None, None, "idle"))
                 with gr.Tab("Diff"):
@@ -299,8 +319,10 @@ def build(editor: Editor) -> gr.Blocks:
                 with gr.Tab("Where the speed comes from"):
                     provenance = gr.HTML('<div class="ps-mono">Run an edit to see which tokens were copied.</div>')
 
+        finished = gr.State(None)  # the last finished edit and the file it was made from
         example.change(lambda name: examples[name], example, [code, instruction])
-        button.click(run, [code, instruction, method, k, compare], [edited, diff, provenance, stats],
+        proceed.click(continue_editing, [code, finished], [code, instruction])
+        button.click(run, [code, instruction, method, k, compare], [edited, diff, provenance, stats, finished],
                      show_progress="minimal")
     return demo
 

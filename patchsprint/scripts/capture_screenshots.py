@@ -32,7 +32,14 @@ def main() -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
         page = browser.new_page(viewport=VIEWPORT, device_scale_factor=2, locale="en-US")
-        page.goto(args.url, wait_until="networkidle")
+
+        def ready() -> None:
+            # The app keeps a heartbeat connection open, so the network never goes idle; wait for the page itself.
+            page.wait_for_selector("text=Edit file", timeout=60_000)
+            time.sleep(1.5)
+
+        page.goto(args.url, wait_until="load")
+        ready()
 
         def panel(name: str, height: int = PANEL_HEIGHT, top: str = ".ps-cards") -> None:
             """Screenshot of the right-hand column, starting at the element `top`."""
@@ -53,7 +60,7 @@ def main() -> None:
             """Both columns, from the controls down to the end of the file editor."""
             cards = page.locator(".ps-cards").bounding_box()
             left = page.get_by_label("Example").first.bounding_box()
-            bottom = page.get_by_label("Also run standard decoding for comparison").bounding_box()
+            bottom = page.get_by_role("button", name="Continue with the edited file").bounding_box()
             x, y = left["x"] - 24, cards["y"] - 8
             clip = {"x": x, "y": y, "width": cards["x"] + cards["width"] + 8 - x, "height": bottom["y"] + bottom["height"] + 16 - y}
             page.screenshot(path=str(args.out / f"shot_{name}.png"), clip=clip)
@@ -69,7 +76,8 @@ def main() -> None:
         run_edit()
 
         # (a) input, before the recorded run: reload to clear the previous result.
-        page.reload(wait_until="networkidle")
+        page.reload(wait_until="load")
+        ready()
         inputs("input")
 
         # (b) while running: PatchSprint finished, standard decoding still going.
@@ -102,7 +110,8 @@ def main() -> None:
         number.press("Enter")
 
         # (f) error handling: no instruction, on a fresh page so that no earlier result is shown
-        page.reload(wait_until="networkidle")
+        page.reload(wait_until="load")
+        ready()
         instruction = page.get_by_label("Instruction")
         instruction.fill("")
         instruction.press("Tab")   # the textbox submits its value when it loses focus
@@ -114,7 +123,8 @@ def main() -> None:
 
         # (e) edge case: an example with little copied text
         if args.edge:
-            page.reload(wait_until="networkidle")
+            page.reload(wait_until="load")
+            ready()
             page.get_by_label("Example").first.click()
             page.get_by_role("option", name=args.edge).click()
             time.sleep(0.8)

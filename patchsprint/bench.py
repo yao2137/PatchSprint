@@ -130,6 +130,17 @@ def generate(editor: Editor, code: str, instruction: str, method: str, k: int) -
     }  # fmt: skip
 
 
+def model_commit(model_id: str) -> str | None:
+    """Revision of the locally cached model snapshot (the name of its snapshot directory)."""
+    try:
+        from huggingface_hub import try_to_load_from_cache
+
+        path = try_to_load_from_cache(model_id, "config.json")
+        return Path(path).parent.name if isinstance(path, str) else None
+    except Exception:  # the revision is metadata; a lookup failure must not stop a benchmark
+        return None
+
+
 def first_divergence(a: list[int], b: list[int]) -> int | None:
     for i, (x, y) in enumerate(zip(a, b)):
         if x != y:
@@ -236,7 +247,7 @@ def main() -> None:
     editor = Editor(args.model, device=args.device, dtype=getattr(torch, args.dtype) if args.dtype else None)
     meta = {
         "model": args.model,
-        "model_commit": getattr(editor.model.config, "_commit_hash", None),
+        "model_commit": model_commit(args.model),
         "device": editor.device,
         "dtype": str(editor.dtype),
         "configs": [name(m, k) for m, k in configs],

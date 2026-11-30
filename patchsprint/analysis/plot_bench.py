@@ -15,18 +15,20 @@ import pandas as pd  # noqa: E402
 from plot_upper_bound import GRID, SERIES, SURFACE, TEXT, TEXT_2, style_axes  # noqa: E402
 
 NEUTRAL = "#8d8c88"  # reference methods that are not a PatchSprint proposer
-BASELINES = {
+# Names as used in the report's text and tables.
+NAMES = {
     "plain": "Standard greedy decoding",
-    "hf_greedy": "transformers generate (greedy)",
-    "hf_pld": "transformers prompt lookup",
+    "hf_greedy": "Transformers generate (greedy)",
+    "hf_pld": "Transformers prompt lookup",
+    "ngram": "N-gram lookup",
+    "pointer": "Pointer",
+    "hybrid": "Hybrid",
 }
 
 
 def label(config: str) -> tuple[str, str]:
     method = config.split("_k")[0]
-    if method in SERIES:
-        return SERIES[method][0], SERIES[method][1]
-    return BASELINES[method], NEUTRAL
+    return NAMES[method], SERIES[method][1] if method in SERIES else NEUTRAL
 
 
 def fig_speedup(summary: dict, k: int, title: str, out: Path) -> None:
@@ -53,11 +55,11 @@ def fig_speedup(summary: dict, k: int, title: str, out: Path) -> None:
 
 
 def fig_k_sweep(summary: dict, sim: dict | None, ks: list[int], out: Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.4), facecolor=SURFACE)
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.55), facecolor=SURFACE)
     panels = [
-        ("speedup_total", "End-to-end speedup (x)", "(a) Measured wall-clock speedup"),
+        ("speedup_total", "End-to-end speedup (x)", "(a) Measured speedup"),
         ("tokens_per_forward_pass", "Output tokens per forward pass",
-         "(b) Forward passes saved: measured (solid) vs\ntrace replay on reference solutions (dashed)"),
+         "(b) Tokens per pass: measured (solid),\nreplay on reference solutions (dashed)"),
     ]
     for ax, (metric, ylabel, title) in zip(axes, panels):
         style_axes(ax)
@@ -68,7 +70,7 @@ def fig_k_sweep(summary: dict, sim: dict | None, ks: list[int], out: Path) -> No
             ys = [summary[f"{key}_k{k}"][metric] for k in have]
             swept = len(have) > 1  # a method measured at one k is drawn as a single marker
             ax.plot(have, ys, color=color, linewidth=2 if swept else 0, marker=marker, markersize=6,
-                    markeredgecolor=SURFACE, markeredgewidth=1.2, label=name)
+                    markeredgecolor=SURFACE, markeredgewidth=1.2, label=NAMES[key])
             if swept:
                 ax.annotate(f"{ys[-1]:.2f}", (have[-1], ys[-1]), xytext=(7, 0), textcoords="offset points",
                             va="center", fontsize=8, color=TEXT)
@@ -80,14 +82,14 @@ def fig_k_sweep(summary: dict, sim: dict | None, ks: list[int], out: Path) -> No
                             textcoords="offset points", va="center", fontsize=8, color=TEXT)
         ax.set_xscale("log", base=2)
         ax.set_xticks(ks, [str(k) for k in ks])
-        ax.set_xlabel("Draft budget k (tokens per forward pass)", fontsize=9, color=TEXT)
+        ax.set_xlabel("Draft budget k", fontsize=9, color=TEXT)
         ax.set_ylabel(ylabel, fontsize=9, color=TEXT)
-        ax.set_title(title, fontsize=9.5, color=TEXT, loc="left")
-        ax.set_xlim(ks[0] / 1.15, ks[-1] * 1.45)
+        ax.set_title(title, fontsize=9, color=TEXT, loc="left")
+        ax.set_xlim(ks[0] / 1.15, ks[-1] * 1.6)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=8.5, labelcolor=TEXT,
+    fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=9, labelcolor=TEXT,
                bbox_to_anchor=(0.5, -0.01))
-    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.tight_layout(rect=(0, 0.09, 1, 1))
     fig.savefig(out, dpi=200, facecolor=SURFACE)
     plt.close(fig)
 
@@ -118,16 +120,16 @@ def fig_per_problem(runs: pd.DataFrame, config: str, out: Path) -> None:
     g = runs[runs.config == config].set_index("problem_id")
     copied = 100 * g.accepted / g.output_tokens
     speedup = ref.seconds.loc[g.index] / g.seconds
-    fig, ax = plt.subplots(figsize=(5.4, 3.4), facecolor=SURFACE)
+    fig, ax = plt.subplots(figsize=(3.4, 2.55), facecolor=SURFACE)
     style_axes(ax)
-    ax.scatter(copied, speedup, s=34, color=SERIES["hybrid"][1], edgecolor=SURFACE, linewidth=1.0, alpha=0.9)
+    ax.scatter(copied, speedup, s=22, color=SERIES["hybrid"][1], edgecolor=SURFACE, linewidth=0.8, alpha=0.9)
     ax.axhline(1.0, color=TEXT_2, linewidth=1.0)
     ax.text(1, 1.0, "break-even", fontsize=8, color=TEXT_2, va="bottom", ha="left")
     ax.set_xlim(0, 100)
     ax.set_ylim(0, None)
-    ax.set_xlabel("Output tokens copied from a verified draft (%)", fontsize=9, color=TEXT)
+    ax.set_xlabel("Output tokens from accepted drafts (%)", fontsize=9, color=TEXT)
     ax.set_ylabel("End-to-end speedup (x)", fontsize=9, color=TEXT)
-    ax.set_title(f"Speedup per problem, {label(config)[0]} (n={len(g)})", fontsize=10, color=TEXT, loc="left")
+    ax.set_title(f"{label(config)[0]}, k = {config.split('_k')[1]}: one point per problem", fontsize=9, color=TEXT, loc="left")
     fig.tight_layout()
     fig.savefig(out, dpi=200, facecolor=SURFACE)
     plt.close(fig)

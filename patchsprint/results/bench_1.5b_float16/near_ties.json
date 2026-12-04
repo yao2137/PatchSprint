@@ -1,0 +1,105 @@
+{
+  "dtype": "float32",
+  "cases": [
+    {
+      "name": "45_double_consonant",
+      "position": 189,
+      "plain_token": 77505,
+      "other_token": 38449,
+      "configs": [
+        "pointer_k16",
+        "hybrid_k16",
+        "hf_pld_k16"
+      ],
+      "float32_top2": [
+        " substring",
+        " conson"
+      ],
+      "float32_top2_ids": [
+        38449,
+        77505
+      ],
+      "float32_gap": 0.002208709716796875,
+      "float32_plain_minus_other": -0.002208709716796875,
+      "plain_text": " conson",
+      "other_text": " substring",
+      "float32_plain_choice": "the other token"
+    },
+    {
+      "name": "98_encoder_decoder_dataset",
+      "position": 466,
+      "plain_token": 671,
+      "other_token": 1946,
+      "configs": [
+        "hf_pld_k16",
+        "ngram_k16",
+        "pointer_k16",
+        "hybrid_k8",
+        "hybrid_k32"
+      ],
+      "float32_top2": [
+        " input",
+        " #"
+      ],
+      "float32_top2_ids": [
+        1946,
+        671
+      ],
+      "float32_gap": 0.0007867813110351562,
+      "float32_plain_minus_other": -0.0007867813110351562,
+      "plain_text": " #",
+      "other_text": " input",
+      "float32_plain_choice": "the other token"
+    },
+    {
+      "name": "99_secondary_keys",
+      "position": 269,
+      "plain_token": 670,
+      "other_token": 35497,
+      "configs": [
+        "hybrid_k8",
+        "hf_pld_k16",
+        "hybrid_k4",
+        "hybrid_k16",
+        "ngram_k16"
+      ],
+      "float32_top2": [
+        ".primary",
+        ".get"
+      ],
+      "float32_top2_ids": [
+        35497,
+        670
+      ],
+      "float32_gap": 0.024196624755859375,
+      "float32_plain_minus_other": -0.024196624755859375,
+      "plain_text": ".get",
+      "other_text": ".primary",
+      "float32_plain_choice": "the other token"
+    },
+    {
+      "name": "111_coprime_euler",
+      "position": 231,
+      "plain_token": 11,
+      "other_token": 353,
+      "configs": [
+        "ngram_k16",
+        "hf_pld_k16"
+      ],
+      "float32_top2": [
+        " *",
+        ","
+      ],
+      "float32_top2_ids": [
+        353,
+        11
+      ],
+      "float32_gap": 0.016069412231445312,
+      "float32_plain_minus_other": -0.016069412231445312,
+      "plain_text": ",",
+      "other_text": " *",
+      "float32_plain_choice": "the other token"
+    }
+  ],
+  "plain_outputs_differing_from_float32": 4
+}

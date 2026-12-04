@@ -1,0 +1,35 @@
+{
+  "n_problems": 105,
+  "plain": {
+    "n": 105,
+    "output_tokens": 38483,
+    "seconds": 1923.057778793329,
+    "tokens_per_second": 20.011359213630662,
+    "speedup_total": 1.0,
+    "speedup_median": 1.0,
+    "complete_rate": 1.0,
+    "exact_match_rate": 1.0,
+    "deterministic_rate": 1.0,
+    "tokens_per_forward_pass": 1.0,
+    "acceptance_rate": null,
+    "verified_tokens_per_output_token": 1.0,
+    "speedup_decode_only": 1.0,
+    "test_pass_rate": 0.29523809523809524
+  },
+  "hybrid_k16": {
+    "n": 105,
+    "output_tokens": 38483,
+    "seconds": 722.5152996652178,
+    "tokens_per_second": 53.26253993213895,
+    "speedup_total": 2.661615303765042,
+    "speedup_median": 2.75591871154854,
+    "complete_rate": 1.0,
+    "exact_match_rate": 1.0,
+    "deterministic_rate": 1.0,
+    "tokens_per_forward_pass": 6.133726490277335,
+    "acceptance_rate": 0.6184880081417901,
+    "verified_tokens_per_output_token": 1.5162799158069797,
+    "speedup_decode_only": 3.2292124896467294,
+    "test_pass_rate": 0.29523809523809524
+  }
+}

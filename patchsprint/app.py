@@ -95,8 +95,8 @@ EXAMPLES = {
     ),
 }
 CANITEDIT = Path(__file__).parent / "data/raw/canitedit/test-00000-of-00001.parquet"
-# Chosen from the benchmark results (E004): three edits that pass the hidden tests with a large speedup,
-# and one hard case (34_oop_refactor) that is mostly new code, so little can be copied.
+# Extra examples, offered only if the CanItEdit benchmark file exists at the path above: three edits
+# with a large speedup, and one hard case (34_oop_refactor) that is mostly new code, so little can be copied.
 CANITEDIT_PICKS = ("96_distribution_clustering", "16_interpreter", "106_conways_game", "34_oop_refactor")
 
 CSS = """

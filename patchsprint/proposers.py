@@ -11,8 +11,7 @@ Interface:
         Called after each step with the new committed output. The last token of
         `generated` is the target model's own token (correction or bonus).
 
-The same classes drive the trace replay in analysis/copy_upper_bound.py and the
-real decoding loop in engine.py.
+The decoding loop in engine.py uses these classes.
 """
 
 from __future__ import annotations
